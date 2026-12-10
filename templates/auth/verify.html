@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel auth-card">
+  <h2>Enter the OTP</h2>
+  <p class="hint">If {{ masked }} has an account, we emailed it a 6-digit OTP. It is valid for 10 minutes. Check your Spam folder too.</p>
+  <form method="post" class="auth-form" novalidate>
+    {{ csrf_input() }}
+    <div class="field">
+      <label for="otp">6-digit OTP</label>
+      <input id="otp" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6"
+             pattern="\d{6}" placeholder="123456" class="otp-input" required autofocus>
+    </div>
+    <button type="submit" class="btn">Verify OTP</button>
+  </form>
+  <form method="post" action="{{ url_for('auth.forgot_resend') }}" class="auth-links">
+    {{ csrf_input() }}
+    Did not get it? <button type="submit" class="link">Resend OTP</button>
+  </form>
+  <p class="auth-links"><a class="link" href="{{ url_for('auth.forgot') }}">Use a different email</a></p>
+</section>
+{% endblock %}

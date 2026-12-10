@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+
+{% macro records(n) %}{{ n }} record{{ '' if n == 1 else 's' }}{% endmacro %}
+<section class="cards">
+  <div class="card income">
+    <small>Total Income</small><strong>{{ totals.income|inr }}</strong>
+    <span class="card-sub">{{ records(totals.income_count) }}</span>
+  </div>
+  <div class="card expense">
+    <small>Total Expenses</small><strong>{{ totals.expense|inr }}</strong>
+    <span class="card-sub">{{ records(totals.expense_count) }}</span>
+  </div>
+  <div class="card balance">
+    <small>Balance</small><strong>{{ (totals.income - totals.expense)|inr }}</strong>
+    <span class="card-sub">{{ records(totals.income_count + totals.expense_count) }} in total</span>
+  </div>
+</section>
+
+<section class="panel">
+  <h2 class="page-title">Add Transaction</h2>
+  {% set submit_label = 'Save Transaction' %}
+  {% include "_transaction_form.html" %}
+</section>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel auth-card">
+  <h2>Forgot password</h2>
+  <p class="hint">Enter the email address you signed up with. We will email a 6-digit OTP to it.</p>
+  <form method="post" class="auth-form" novalidate>
+    {{ csrf_input() }}
+    <div class="field">
+      <label for="email">Gmail / email address</label>
+      <input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none"
+             spellcheck="false" placeholder="you@gmail.com" value="{{ email }}" required autofocus>
+    </div>
+    <button type="submit" class="btn">Send OTP</button>
+  </form>
+  <p class="auth-links"><a class="link" href="{{ url_for('auth.login') }}">Back to log in</a></p>
+</section>
+{% endblock %}

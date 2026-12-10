@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel">
+  <h2>Edit Transaction <small class="muted">{{ tx_no }}</small></h2>
+  {% set submit_label = 'Update Transaction' %}
+  {% set cancel_url = url_for('history') %}
+  {% include "_transaction_form.html" %}
+</section>
+{% endblock %}

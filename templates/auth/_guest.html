@@ -1,0 +1,7 @@
+<div class="auth-divider"><span>or</span></div>
+<form method="post" action="{{ url_for('auth.guest') }}">
+  {{ csrf_input() }}
+  <button type="submit" class="btn ghost">Continue as guest</button>
+</form>
+<p class="hint center">Guest mode lets you try the app without an account. Guest records are temporary:
+  they are deleted when you exit, or after 24 hours.</p>

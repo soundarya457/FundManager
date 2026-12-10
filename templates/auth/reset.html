@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel auth-card">
+  <h2>Set a new password</h2>
+  <p class="hint">Your email address is verified. Choose a new password.</p>
+  <form method="post" class="auth-form" novalidate>
+    {{ csrf_input() }}
+    <div class="field">
+      <label for="password">New password</label>
+      <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" required autofocus>
+      <p class="field-hint">At least 8 characters.</p>
+    </div>
+    <div class="field">
+      <label for="confirm">Confirm new password</label>
+      <input id="confirm" name="confirm" type="password" autocomplete="new-password" required>
+    </div>
+    <button type="submit" class="btn">Save new password</button>
+  </form>
+</section>
+{% endblock %}

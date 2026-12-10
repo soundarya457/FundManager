@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel">
+  <h2>Transaction History</h2>
+
+  <form method="get" class="filters" id="filter-form">
+    <div class="filter-field">
+      <label for="f-year">Year</label>
+      <select id="f-year" name="year" data-autosubmit>
+        <option value="">All years</option>
+        {% for y in years %}<option value="{{ y }}" {{ 'selected' if sel_year == y }}>{{ y }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="filter-field">
+      <label for="f-month">Month</label>
+      <select id="f-month" name="month" data-autosubmit>
+        <option value="">All months</option>
+        {% for value, name in months %}<option value="{{ value }}" {{ 'selected' if sel_month == value }}>{{ name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="filter-field grow">
+      <label for="f-q">Search date</label>
+      <input id="f-q" name="q" type="text" inputmode="numeric" placeholder="dd-mm-yyyy, mm-yyyy or yyyy"
+             value="{{ q }}" autocomplete="off">
+    </div>
+    <div class="filter-field">
+      <label for="f-type">Type</label>
+      <select id="f-type" name="type" data-autosubmit>
+        <option value="">All types</option>
+        <option value="Income"  {{ 'selected' if sel_type == 'Income' }}>Income</option>
+        <option value="Expense" {{ 'selected' if sel_type == 'Expense' }}>Expense</option>
+      </select>
+    </div>
+    <div class="filter-field">
+      <label for="f-category">Category</label>
+      <select id="f-category" name="category" data-autosubmit>
+        <option value="">All categories</option>
+        {% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if sel_cat == c.id }}>{{ c.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="filter-actions">
+      <button class="btn small" type="submit">Search</button>
+      <a href="{{ url_for('history') }}" class="link">Reset</a>
+    </div>
+  </form>
+
+  <p class="result-summary">
+    <strong>{{ totals.count }}</strong> transaction{{ '' if totals.count == 1 else 's' }}{{ ' found' if filtered }}
+    <span class="sep">|</span> Income <span class="income-text">{{ totals.income|inr }}</span>
+    <span class="sep">|</span> Expenses <span class="expense-text">{{ totals.expense|inr }}</span>
+    <span class="sep">|</span> Net <strong>{{ (totals.income - totals.expense)|inr }}</strong>
+  </p>
+</section>
+
+{% if not groups %}
+<section class="panel">
+  <p class="empty">{{ 'No transactions match these filters.' if filtered else 'No transactions yet. Add one, or import a file.' }}</p>
+</section>
+{% endif %}
+
+{% for g in groups %}
+<section class="panel month-group" id="month-{{ g.key }}">
+  <div class="month-head">
+    <h3>{{ g.label }}</h3>
+    <div class="month-totals">
+      <span>{{ g.rows|length }} entr{{ 'y' if g.rows|length == 1 else 'ies' }}</span>
+      <span>Income <b class="income-text">{{ g.income|inr }}</b></span>
+      <span>Expenses <b class="expense-text">{{ g.expense|inr }}</b></span>
+      <span>Net <b>{{ (g.income - g.expense)|inr }}</b></span>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="responsive-table">
+      <thead>
+        <tr>
+          <th>ID</th><th>Date &amp; Time</th><th>Type</th><th class="num">Amount (INR)</th>
+          <th>Payment</th><th>Category</th><th>Description</th><th>Document</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in g.rows %}
+        <tr>
+          <td data-label="ID" class="nowrap">{{ r|txn_no }}</td>
+          <td data-label="Date &amp; Time" class="nowrap">{{ r.date_time|dmy }}</td>
+          <td data-label="Type"><span class="pill {{ r.type|lower }}">{{ r.type }}</span></td>
+          <td data-label="Amount" class="num nowrap">{{ r.amount|inr }}</td>
+          <td data-label="Payment">{{ r.payment_type or '\u2014' }}</td>
+          <td data-label="Category">{{ r.category }}</td>
+          <td data-label="Description" class="desc">{{ r.description or '\u2014' }}</td>
+          <td data-label="Document" class="nowrap">
+            <a class="link" href="{{ url_for('transaction_document', tx_id=r.id) }}" target="_blank" rel="noopener"
+               title="Opens the {{ 'Receipt' if r.type == 'Income' else 'Payment Voucher' }} as a PDF">{{ 'Receipt' if r.type == 'Income' else 'Payment Voucher' }}</a>
+          </td>
+          <td class="actions">
+            <a class="link" href="{{ url_for('edit_transaction', tx_id=r.id) }}">Edit</a>
+            <form method="post" action="{{ url_for('delete_transaction', tx_id=r.id) }}" class="inline"
+                  onsubmit="return confirm('Delete this transaction?');">
+              {{ csrf_input() }}
+              <button class="link danger" type="submit">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endfor %}
+
+{% if total_pages > 1 %}
+<nav class="pager" aria-label="History pages">
+  {% if prev_url %}<a class="btn small ghost" href="{{ prev_url }}">Newer months</a>{% else %}<span></span>{% endif %}
+  <span class="muted">Page {{ page }} of {{ total_pages }}: {{ groups[0].label }}{% if groups|length > 1 %} to {{ groups[-1].label }}{% endif %}</span>
+  {% if next_url %}<a class="btn small ghost" href="{{ next_url }}">Older months</a>{% else %}<span></span>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

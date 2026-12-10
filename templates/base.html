@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Personal Fund Manager</title>
+  {# Login, sign-up and password-reset pages (and logged-out pages) are always light: no night mode there #}
+  {% set on_auth = request.endpoint is not none and request.endpoint.startswith('auth.') %}
+  {% set light_only = on_auth or not user %}
+  <script>
+    // Apply the saved (or system) theme before the page paints, to avoid a flash.
+    (function () {
+      var t = null;
+      if (!{{ 'true' if light_only else 'false' }}) {
+        try { t = localStorage.getItem("theme"); } catch (e) {}
+        if (!t) t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      } else {
+        t = "light";                       // the saved choice is kept for after login
+      }
+      document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="{{ 'auth-page' if on_auth }}">
+  <header class="topbar">
+    <div class="bar">
+      <a class="brand" href="{{ url_for('index') if user else url_for('auth.login') }}">Fund Manager</a>
+      <div class="bar-actions">
+        {% if user %}
+        <div class="user-menu">
+          {% if user.is_guest %}<span class="badge">Guest</span>
+          {% else %}<span class="user-name" title="{{ user.name }}">{{ user.name }}</span>{% endif %}
+          {% if user.is_guest %}<a class="link create-link" href="{{ url_for('auth.signup') }}">Create account</a>{% endif %}
+          <form method="post" action="{{ url_for('auth.logout') }}" class="inline">
+            {{ csrf_input() }}
+            <button type="submit" class="link">{{ 'Exit guest mode' if user.is_guest else 'Log out' }}</button>
+          </form>
+        </div>
+        {% endif %}
+        {% if not light_only %}
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle night mode">Night mode</button>
+        {% endif %}
+      </div>
+    </div>
+    {% if user %}
+    <div class="subbar">
+      <nav>
+        <a href="{{ url_for('index') }}" class="{{ 'active' if request.endpoint == 'index' }}">Add</a>
+        <a href="{{ url_for('history') }}" class="{{ 'active' if request.endpoint in ('history', 'edit_transaction') }}">History</a>
+        <a href="{{ url_for('import_data') }}" class="{{ 'active' if request.endpoint == 'import_data' }}">Import</a>
+        <a href="{{ url_for('export') }}" class="btn-export">Export</a>
+      </nav>
+    </div>
+    {% endif %}
+  </header>
+  {% if user and user.is_guest %}
+  <div class="guest-banner">
+    <div class="guest-banner-inner">
+      <span>You are in guest mode. Your records are temporary: they are deleted when you exit, or after 24 hours.</span>
+      <a class="guest-banner-link" href="{{ url_for('auth.signup') }}">Create an account to keep them</a>
+    </div>
+  </div>
+  {% endif %}
+
+  <main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

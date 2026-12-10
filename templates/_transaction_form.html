@@ -1,0 +1,110 @@
+{# Shared by the Add page and the Edit page. Expects: form (dict), submit_label #}
+<form method="post" autocomplete="off" class="tx-form">
+  {{ csrf_input() }}
+
+  {# Pressing Enter must always mean "Save", never one of the warning buttons below #}
+  <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">Save</button>
+
+  <div class="segment full">
+    <input type="radio" id="t-inc" name="type" value="Income" {{ 'checked' if form.get('type') == 'Income' }}>
+    <label for="t-inc">Income</label>
+    <input type="radio" id="t-exp" name="type" value="Expense" {{ 'checked' if form.get('type') != 'Income' }}>
+    <label for="t-exp">Expense</label>
+  </div>
+
+  <div class="field">
+    <label for="amount">Amount (INR)</label>
+    <div class="input-prefix">
+      <span>₹</span>
+      <input id="amount" name="amount" type="text" inputmode="decimal" placeholder="0.00"
+             pattern="\d{1,10}(\.\d{1,2})?" title="Numbers only, up to 2 decimals"
+             value="{{ form.get('amount', '') }}" required>
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="category">Category</label>
+    <div class="autocomplete">
+      <input id="category" name="category" type="text" maxlength="40"
+             placeholder="Type to search or add new" value="{{ form.get('category', '') }}" required>
+      <ul id="suggestions" class="suggestions" hidden></ul>
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="date">Date (dd-mm-yyyy)</label>
+    <div class="date-wrap">
+      <input id="date" name="date" type="text" inputmode="numeric" placeholder="dd-mm-yyyy"
+             maxlength="10" pattern="\d{1,2}-\d{1,2}-\d{4}" title="Use dd-mm-yyyy"
+             value="{{ form.get('date', '') }}" required>
+      <button type="button" id="date-btn" class="icon-btn" aria-label="Pick a date">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+      </button>
+      <input id="date-picker" type="date" tabindex="-1" aria-hidden="true">
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="time">Time</label>
+    <input id="time" name="time" type="time" value="{{ form.get('time', '') }}" required>
+  </div>
+
+  <div class="field full pay">
+    <label for="payment_type">Payment type</label>
+    <select id="payment_type" name="payment_type" required>
+      <option value="" disabled {{ 'selected' if not form.get('payment_type') }}>Select payment type</option>
+      {% for p in payment_types %}
+      <option value="{{ p }}" {{ 'selected' if form.get('payment_type') == p }}>{{ p }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  {# What to write in Description so the Receipt / Payment Voucher reads well #}
+  {% set is_income = form.get('type') == 'Income' %}
+  {% set hint_income = "Appears on the Receipt after 'towards'. Enter: who paid you, what it is for, and a reference (invoice no. or UPI ref). Example: Ravi Kumar, October tuition fee, UPI ref 4021." %}
+  {% set hint_expense = "Appears on the Payment Voucher after 'towards'. Enter: who you paid, what it is for, and a bill or reference no. Example: Sri Balaji Stores, office groceries, Bill 118." %}
+  {% set ph_income = "Who paid you, purpose, reference no." %}
+  {% set ph_expense = "Paid to, purpose, bill / reference no." %}
+  <div class="field full desc">
+    <label for="description">Description <span id="doc-name" class="doc-name">(printed on the {{ 'Receipt' if is_income else 'Payment Voucher' }})</span></label>
+    <input id="description" name="description" type="text" maxlength="200"
+           placeholder="{{ ph_income if is_income else ph_expense }}"
+           data-ph-income="{{ ph_income }}" data-ph-expense="{{ ph_expense }}"
+           value="{{ form.get('description', '') }}">
+    <p class="field-hint" id="desc-hint" data-income="{{ hint_income }}" data-expense="{{ hint_expense }}">{{ hint_income if is_income else hint_expense }}</p>
+  </div>
+
+  {% if warning %}
+  <div class="warn full" id="category-warning" role="alertdialog" aria-labelledby="warn-title">
+    <div class="warn-head">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+      <strong id="warn-title">A similar category already exists</strong>
+    </div>
+    <p>You typed <b>{{ warning.typed }}</b>, which looks like an existing category.
+       Your transaction has not been saved yet.</p>
+    <input type="hidden" name="warned_category" value="{{ warning.typed }}">
+    <div class="warn-pick">
+      <span>Existing category:</span>
+      {% if warning.similar|length == 1 %}
+      <strong>{{ warning.similar[0] }}</strong>
+      <input type="hidden" name="use_existing" value="{{ warning.similar[0] }}">
+      {% else %}
+      <select name="use_existing" aria-label="Existing category">
+        {% for name in warning.similar %}<option value="{{ name }}">{{ name }}</option>{% endfor %}
+      </select>
+      {% endif %}
+    </div>
+    <div class="warn-actions">
+      <button type="submit" name="action" value="change" class="btn small">Change</button>
+      <button type="submit" name="action" value="proceed" class="btn small ghost">Proceed</button>
+    </div>
+    <p class="warn-help"><b>Change</b> saves it under the existing category.
+       <b>Proceed</b> saves it with "{{ warning.typed }}" as a new category.</p>
+  </div>
+  {% endif %}
+
+  <div class="form-actions full">
+    <button type="submit" class="btn">{{ submit_label }}</button>
+    {% if cancel_url %}<a class="btn ghost" href="{{ cancel_url }}">Cancel</a>{% endif %}
+  </div>
+</form>

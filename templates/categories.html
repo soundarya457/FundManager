@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel">
+  <h2>Master Category List</h2>
+  <p class="hint">Rename a category once and every past transaction updates automatically.
+     New categories are added when you use them on the Add page.</p>
+
+  <div class="table-wrap">
+    <table class="responsive-table">
+      <thead><tr><th>Category</th><th class="num">Used in</th><th></th></tr></thead>
+      <tbody>
+        {% for c in rows %}
+        <tr>
+          <td data-label="Category">
+            <span class="cat-name">{{ c.name }}</span>
+            <form method="post" action="{{ url_for('rename_category', cat_id=c.id) }}" class="edit-form" hidden>
+              <input name="name" value="{{ c.name }}" maxlength="40" required>
+              <button class="btn small" type="submit">Save</button>
+              <button class="link cancel-edit" type="button">Cancel</button>
+            </form>
+          </td>
+          <td data-label="Used in" class="num">{{ c.uses }} transaction{{ '' if c.uses == 1 else 's' }}</td>
+          <td class="actions">
+            <button class="link edit-btn" type="button">Edit</button>
+            {% if c.uses == 0 %}
+            <form method="post" action="{{ url_for('delete_category', cat_id=c.id) }}" class="inline"
+                  onsubmit="return confirm('Delete this category?');">
+              <button class="link danger" type="submit">Delete</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

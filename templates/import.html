@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel">
+  <h2>Import Transactions</h2>
+  <p class="hint">Upload an Excel (.xlsx) or CSV file. Valid rows are saved to the database and appear in History.</p>
+
+  <form method="post" enctype="multipart/form-data" class="import-form">
+    {{ csrf_input() }}
+    <div class="field">
+      <label for="file">File (.xlsx or .csv, up to 5 MB)</label>
+      <input id="file" name="file" type="file" accept=".csv,.xlsx,.xlsm" required>
+    </div>
+    <label class="check">
+      <input type="checkbox" name="skip_duplicates" value="1" checked>
+      Skip rows that are already in the app (safe to import the same file twice)
+    </label>
+    <button type="submit" class="btn">Import</button>
+  </form>
+</section>
+
+{% if result %}
+<section class="panel import-result">
+  <h2>Import result <small class="muted">{{ filename }}</small></h2>
+  <div class="cards four">
+    <div class="card"><small>Rows read</small><strong>{{ result.rows_read }}</strong></div>
+    <div class="card income"><small>Imported</small><strong>{{ result.imported }}</strong></div>
+    <div class="card"><small>Duplicates skipped</small><strong>{{ result.duplicates }}</strong></div>
+    <div class="card {{ 'expense' if result.error_count }}"><small>Rows with errors</small><strong>{{ result.error_count }}</strong></div>
+  </div>
+
+  {% if result.imported %}
+  <div class="flash success">{{ result.imported }} transaction{{ '' if result.imported == 1 else 's' }} saved to the database.
+    <a class="link" href="{{ url_for('history') }}">View in History</a></div>
+  {% elif result.rows_read and not result.error_count %}
+  <div class="flash success">Nothing new to import: every row is already in the app.</div>
+  {% endif %}
+
+  {% if result.new_categories %}
+  <h3>New categories created</h3>
+  <ul class="plain-list">
+    {% for name, similar in result.new_categories %}
+    <li><b>{{ name }}</b>{% if similar %} <span class="muted">looks similar to {{ similar|join(', ') }}</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  {% for w in result.warnings %}<div class="flash warning">{{ w }}</div>{% endfor %}
+
+  {% if result.errors %}
+  <h3>Rows that were not imported</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Row</th><th>Problem</th></tr></thead>
+      <tbody>
+        {% for row_no, message in result.errors[:max_errors] %}
+        <tr><td class="nowrap">{{ row_no }}</td><td class="desc">{{ message }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if result.errors|length > max_errors %}
+  <p class="hint">Showing the first {{ max_errors }} of {{ result.errors|length }} problems. Fix them in your file and import again; rows already saved will be skipped.</p>
+  {% else %}
+  <p class="hint">Fix these rows in your file and import it again; rows already saved will be skipped.</p>
+  {% endif %}
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}
